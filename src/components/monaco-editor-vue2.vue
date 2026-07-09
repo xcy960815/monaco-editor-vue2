@@ -1,44 +1,19 @@
 <template>
-  <div class="monaco-editor-vue2" ref="monaco-editor-vue2"></div>
+  <div ref="monaco-editor-vue2" class="monaco-editor-vue2"></div>
 </template>
 
 <script lang="ts">
 import { SqlSnippets } from './snippets';
-import type { DatabaseOption, ThemeType } from './type';
+import type { DatabaseOption, ThemeType } from './types';
 import { editor, languages } from 'monaco-editor';
 import type { IDisposable, Position } from 'monaco-editor';
 import Vue, { PropType } from 'vue';
 
 export default Vue.extend({
-  name: 'monaco-editor-vue2',
-  data() {
-    return {
-      // 编译器实例
-      monacoEditor: null as editor.IStandaloneCodeEditor | null,
-      // 编译器dom
-      monacoEditorDom: null as HTMLElement | null,
-      // 编译器提示
-      completionItemProvider: null as IDisposable | null,
-      // 编译器默认配置项
-      monacoEditorDefaultOption: {
-        acceptSuggestionOnCommitCharacter: false,
-        suggestSelection: 'first',
-        fontFamily: 'MONACO',
-        lineHeight: 30,
-        value: this.value,
-        language: 'sql',
-        theme: 'vs-dark',
-        selectOnLineNumbers: true,
-        contextmenu: false, // 关闭右键
-        suggestOnTriggerCharacters: true,
-        fontSize: 14,
-        folding: false, // 是否折叠
-        // 是否启用小地图
-        minimap: {
-          enabled: false,
-        },
-      } as editor.IStandaloneEditorConstructionOptions,
-    };
+  name: 'MonacoEditorVue2',
+  model: {
+    prop: 'value',
+    event: 'update:value',
   },
   props: {
     // 编译器的值
@@ -92,6 +67,35 @@ export default Vue.extend({
       default: 'vs',
     },
   },
+  data() {
+    return {
+      // 编译器实例
+      monacoEditor: null as editor.IStandaloneCodeEditor | null,
+      // 编译器dom
+      monacoEditorDom: null as HTMLElement | null,
+      // 编译器提示
+      completionItemProvider: null as IDisposable | null,
+      // 编译器默认配置项
+      monacoEditorDefaultOption: {
+        acceptSuggestionOnCommitCharacter: false,
+        suggestSelection: 'first',
+        fontFamily: 'MONACO',
+        lineHeight: 30,
+        value: this.value,
+        language: 'sql',
+        theme: 'vs-dark',
+        selectOnLineNumbers: true,
+        contextmenu: false, // 关闭右键
+        suggestOnTriggerCharacters: true,
+        fontSize: 14,
+        folding: false, // 是否折叠
+        // 是否启用小地图
+        minimap: {
+          enabled: false,
+        },
+      } as editor.IStandaloneEditorConstructionOptions,
+    };
+  },
   watch: {
     // 监听 编译器的值
     value: {
@@ -121,10 +125,6 @@ export default Vue.extend({
       },
     },
   },
-  model: {
-    prop: 'value',
-    event: 'update:value',
-  },
 
   mounted() {
     // setTimeout(() => {
@@ -134,6 +134,10 @@ export default Vue.extend({
       this.monacoEditorDom = this.$refs['monaco-editor-vue2'] as HTMLElement;
       this.initEditor();
     });
+  },
+  // 销毁时 销毁 编译器
+  beforeDestroy() {
+    this.monacoEditor?.dispose();
   },
 
   methods: {
@@ -161,25 +165,37 @@ export default Vue.extend({
 
     // 初始化 editor
     initEditor() {
-      const sqlSnippets = new SqlSnippets(this.customKeywords, this.databaseOptions);
+      const sqlSnippets = new SqlSnippets(
+        this.customKeywords,
+        this.databaseOptions,
+      );
 
-      this.completionItemProvider = languages.registerCompletionItemProvider('sql', {
-        // 提示的触发字符
-        triggerCharacters: [' ', '.', ...this.triggerCharacters],
-        // 因为在js代码中 range 属性不配置也可以正常显示  所以 在这里避免代码抛错  使用了一个 别名
-        provideCompletionItems: (model: editor.ITextModel, position: Position) =>
-          sqlSnippets.provideCompletionItems(
-            model,
-            position,
-          ) as languages.ProviderResult<languages.CompletionList>,
-      });
+      this.completionItemProvider = languages.registerCompletionItemProvider(
+        'sql',
+        {
+          // 提示的触发字符
+          triggerCharacters: [' ', '.', ...this.triggerCharacters],
+          // 因为在js代码中 range 属性不配置也可以正常显示  所以 在这里避免代码抛错  使用了一个 别名
+          provideCompletionItems: (
+            model: editor.ITextModel,
+            position: Position,
+          ) =>
+            sqlSnippets.provideCompletionItems(
+              model,
+              position,
+            ) as languages.ProviderResult<languages.CompletionList>,
+        },
+      );
       const monacoEditorOption =
         JSON.stringify(this.monacoEditorOption) === '{}'
           ? this.monacoEditorDefaultOption
           : this.monacoEditorOption;
 
       // 创建editor实例
-      this.monacoEditor = editor.create(this.monacoEditorDom!, monacoEditorOption);
+      this.monacoEditor = editor.create(
+        this.monacoEditorDom!,
+        monacoEditorOption,
+      );
       // 渲染 编译器 宽高
       if (this.height) this.setMonacoEditorStyle();
 
@@ -188,10 +204,6 @@ export default Vue.extend({
         this.$emit('update:value', this.monacoEditor?.getValue());
       });
     },
-  },
-  // 销毁时 销毁 编译器
-  beforeDestroy() {
-    this.monacoEditor?.dispose();
   },
 });
 </script>

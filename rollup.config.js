@@ -1,109 +1,111 @@
-import typescript from 'rollup-plugin-typescript2';
-import postcss from 'rollup-plugin-postcss';
-import commonjs from 'rollup-plugin-commonjs';
-import json from 'rollup-plugin-json';
-// import nodeResolve from "rollup-plugin-node-resolve";
-import { nodeResolve } from '@rollup/plugin-node-resolve';
-import vue from 'rollup-plugin-vue';
-import filesize from 'rollup-plugin-filesize';
-// import buble from 'rollup-plugin-buble'
-import babel from '@rollup/plugin-babel';
-import livereload from 'rollup-plugin-livereload';
-import replace from 'rollup-plugin-replace';
-import del from 'rollup-plugin-delete';
-import { DEFAULT_EXTENSIONS } from '@babel/core';
+const fs = require('fs');
+const path = require('path');
+const commonjs = require('@rollup/plugin-commonjs');
+const json = require('@rollup/plugin-json');
+const resolve = require('@rollup/plugin-node-resolve');
+const postcss = require('rollup-plugin-postcss');
+const replace = require('@rollup/plugin-replace');
+const typescript = require('@rollup/plugin-typescript');
+const vue = require('rollup-plugin-vue');
+const filesize = require('rollup-plugin-filesize');
+const terser = require('@rollup/plugin-terser');
+const ts = require('typescript');
 
-const isProduction = process.env.NODE_ENV === 'production';
+const input = path.resolve(__dirname, 'src/components/index.ts');
+const distDir = path.resolve(__dirname, 'dist');
+const tempDir = path.resolve(__dirname, 'temp');
+const typesDir = path.resolve(__dirname, 'types');
 
-export default async () => ({
-  input: 'src/index.ts',
-  inlineDynamicImports: true,
+fs.rmSync(distDir, { recursive: true, force: true });
+fs.rmSync(tempDir, { recursive: true, force: true });
+fs.rmSync(typesDir, { recursive: true, force: true });
+fs.mkdirSync(distDir, { recursive: true });
+fs.mkdirSync(typesDir, { recursive: true });
+
+const globals = {
+  vue: 'Vue',
+  'monaco-editor': 'monaco',
+  'monaco-editor/esm/vs/basic-languages/sql/sql.js':
+    'monaco-editor/esm/vs/basic-languages/sql/sql.js',
+};
+
+const external = (id) =>
+  id === 'vue' || id === 'monaco-editor' || id.startsWith('monaco-editor/');
+
+const transpileVueScript = () => ({
+  name: 'transpile-vue2-sfc-script',
+  transform(code, id) {
+    if (!id.includes('?rollup-plugin-vue=script.ts')) return null;
+
+    const output = ts.transpileModule(code, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2015,
+        module: ts.ModuleKind.ESNext,
+      },
+    });
+
+    return {
+      code: output.outputText,
+      map: null,
+    };
+  },
+});
+
+module.exports = {
+  input,
+  external,
   output: [
     {
-      file: 'dist/index.umd.js',
-      format: 'umd',
-      name: 'Vue2MonacoEditor',
-      exports: 'named', // 关闭 Mixing named and default exports  警告
-      globals: {
-        vue: 'vue',
-        'monaco-editor': 'monaco-editor',
-        'monaco-editor/esm/vs/basic-languages/sql/sql.js':
-          'monaco-editor/esm/vs/basic-languages/sql/sql.js',
-        'monaco-editor/esm/vs/editor/contrib/find/findController':
-          'monaco-editor/esm/vs/editor/contrib/find/findController',
-        'monaco-editor/esm/vs/editor/contrib/hover/hover':
-          'monaco-editor/esm/vs/editor/contrib/hover/hover',
-      },
+      file: path.join(distDir, 'monaco-editor-vue2.es.js'),
+      format: 'es',
     },
     {
-      file: 'dist/index.esm.js',
-      format: 'esm',
-      sourcemap: false,
-      globals: {
-        vue: 'vue',
-        'monaco-editor': 'monaco-editor',
-        'monaco-editor/esm/vs/basic-languages/sql/sql.js':
-          'monaco-editor/esm/vs/basic-languages/sql/sql.js',
-        'monaco-editor/esm/vs/editor/contrib/find/findController':
-          'monaco-editor/esm/vs/editor/contrib/find/findController',
-        'monaco-editor/esm/vs/editor/contrib/hover/hover':
-          'monaco-editor/esm/vs/editor/contrib/hover/hover',
-      },
+      file: path.join(distDir, 'monaco-editor-vue2.umd.js'),
+      format: 'umd',
+      name: 'MonacoEditorVue2',
+      exports: 'named',
+      globals,
+    },
+    {
+      file: path.join(distDir, 'monaco-editor-vue2.umd.min.js'),
+      format: 'umd',
+      name: 'MonacoEditorVue2',
+      exports: 'named',
+      globals,
+      plugins: [terser()],
     },
   ],
-
-  context: 'window', // 屏蔽 'THIS_IS_UNDEFINED' 警告
-
+  context: 'window',
   plugins: [
-    isProduction &&
-      del({
-        targets: ['dist'],
-      }),
-    json(),
-    nodeResolve(),
+    resolve.nodeResolve({
+      extensions: ['.mjs', '.js', '.json', '.ts', '.vue'],
+    }),
     commonjs(),
+    json(),
     replace({
+      preventAssignment: true,
       'process.env.NODE_ENV': JSON.stringify('production'),
     }),
     vue({
-      css: true,
+      css: false,
       compileTemplate: true,
     }),
+    transpileVueScript(),
     typescript({
-      useTsconfigDeclarationDir: true,
-      extensions: ['.js', '.ts', '.tsx', '.vue'],
+      tsconfig: './tsconfig.rollup.json',
+      include: ['**/*.ts', '**/*.vue?rollup-plugin-vue=script.ts'],
+      filterRoot: false,
+      compilerOptions: {
+        declaration: false,
+        declarationDir: undefined,
+      },
     }),
     postcss({
-      plugins: [require('autoprefixer')],
-      // 把 css 插入到 style 中
-      inject: true,
-      // 把 css 放到和js同一目录
-      // extract: true
-      // Minimize CSS, boolean or options for cssnano.
-      minimize: isProduction,
-      // Enable sourceMap.
-      sourceMap: !isProduction,
-      // This plugin will process files ending with these extensions and the extensions supported by custom loaders.
+      extract: path.join(distDir, 'monaco-editor-vue2.css'),
       extensions: ['.sass', '.less', '.scss', '.css'],
+      minimize: true,
+      sourceMap: false,
     }),
-    babel({
-      skipPreflightCheck: true,
-      exclude: 'node_modules/**',
-      babelHelpers: 'runtime',
-      // babel 默认不支持 ts 需要手动添加
-      extensions: [...DEFAULT_EXTENSIONS, '.ts', '.tsx', '.vue'],
-    }),
-
-    isProduction && (await import('rollup-plugin-terser')).terser(),
     filesize(),
-    // 热更新
-    !isProduction && livereload(),
   ],
-  external: [
-    'monaco-editor',
-    'vue',
-    'monaco-editor/esm/vs/basic-languages/sql/sql.js',
-    'monaco-editor/esm/vs/editor/contrib/find/findController',
-    'monaco-editor/esm/vs/editor/contrib/hover/hover',
-  ],
-});
+};

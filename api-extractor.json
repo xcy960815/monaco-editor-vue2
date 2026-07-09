@@ -3,7 +3,7 @@
  */
 {
   "$schema": "https://developer.microsoft.com/json-schemas/api-extractor/v7/api-extractor.schema.json",
-  "mainEntryPointFilePath": "./temp/index.d.ts", // 从哪里获取声明
+  "mainEntryPointFilePath": "./temp/components/index.d.ts", // 从哪里获取声明
   "bundledPackages": [],
   "compiler": {
     "tsconfigFilePath": "./tsconfig.json"

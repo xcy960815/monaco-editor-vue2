@@ -6,9 +6,7 @@ import type {
   SortText,
   SuggestOption,
   Monaco,
-} from './type';
-import parser from '@babel/parser';
-import traverse from '@babel/traverse';
+} from './types';
 import { language as Language } from 'monaco-editor/esm/vs/basic-languages/sql/sql.js';
 
 export class SqlSnippets {
@@ -23,7 +21,10 @@ export class SqlSnippets {
 
   private sortText: SortText;
 
-  constructor(customKeywords?: Array<string>, databaseOptions?: Array<DatabaseOption>) {
+  constructor(
+    customKeywords?: Array<string>,
+    databaseOptions?: Array<DatabaseOption>,
+  ) {
     this.sortText = {
       Database: '0',
       Table: '1',
@@ -125,7 +126,10 @@ export class SqlSnippets {
    * @param { monaco.editor.ITextModel } model
    * @param { monaco.Position } position
    */
-  async provideCompletionItems(model: monaco.editor.ITextModel, position: monaco.Position) {
+  async provideCompletionItems(
+    model: monaco.editor.ITextModel,
+    position: monaco.Position,
+  ) {
     // console.log("parser", parser);
 
     // 获取光标周围的sql内容
@@ -148,13 +152,17 @@ export class SqlSnippets {
     // console.log(parser.parse(textBeforeTokens[0]));
 
     // 光标前最后一个字段
-    const textBeforeLastToken = textBeforeTokens[textBeforeTokens.length - 1].toLowerCase();
+    const textBeforeLastToken =
+      textBeforeTokens[textBeforeTokens.length - 1].toLowerCase();
 
     // 有可能是 库名.表名.字段
     // 有可能是 表名.字段
     if (textBeforeLastToken.endsWith('.')) {
       // 如果最后一个文本后面 包含. 判断这个点之前的内容是否是database
-      const textBeforeLastTokenNoDot = textBeforeLastToken.slice(0, textBeforeLastToken.length - 1);
+      const textBeforeLastTokenNoDot = textBeforeLastToken.slice(
+        0,
+        textBeforeLastToken.length - 1,
+      );
 
       // 是否是数据库
       const databaseOption = this.databaseOptions.find(
@@ -168,20 +176,25 @@ export class SqlSnippets {
         // 如果是数据库 就获取当前database 下面的 tableOptions
         const databaseName = textBeforeLastTokenNoDot.replace(/^.*,/g, '');
         return {
-          suggestions: [...this.getTableOptionsSuggestByDatabaseName(databaseName)],
+          suggestions: [
+            ...this.getTableOptionsSuggestByDatabaseName(databaseName),
+          ],
         };
       } else if (
         this.getTableNameAndTableAlia(
-          textBeforePointerMulti.split(';')[textBeforePointerMulti.split(';').length - 1] +
-            textAfterPointerMulti.split(';')[0],
+          textBeforePointerMulti.split(';')[
+            textBeforePointerMulti.split(';').length - 1
+          ] + textAfterPointerMulti.split(';')[0],
         )
       ) {
         const tableInfoList = this.getTableNameAndTableAlia(
-          textBeforePointerMulti.split(';')[textBeforePointerMulti.split(';').length - 1] +
-            textAfterPointerMulti.split(';')[0],
+          textBeforePointerMulti.split(';')[
+            textBeforePointerMulti.split(';').length - 1
+          ] + textAfterPointerMulti.split(';')[0],
         );
         const currentTable = tableInfoList.find(
-          (item) => item.tableAlia === textBeforeLastTokenNoDot.replace(/^.*,/g, ''),
+          (item) =>
+            item.tableAlia === textBeforeLastTokenNoDot.replace(/^.*,/g, ''),
         );
         // <别名>.<字段> 联想
         if (currentTable && currentTable.tableName) {
@@ -201,7 +214,9 @@ export class SqlSnippets {
     } else if (
       textBeforeLastToken === 'from' ||
       textBeforeLastToken === 'join' ||
-      /(from|join)\s+.*?\s?,\s*$/.test(textBeforePointer.replace(/.*?\(/gm, '').toLowerCase())
+      /(from|join)\s+.*?\s?,\s*$/.test(
+        textBeforePointer.replace(/.*?\(/gm, '').toLowerCase(),
+      )
     ) {
       // 库名联想
       const dataBaseOptionsSuggest = this.getDatabaseOptionsSuggestions();
@@ -295,7 +310,9 @@ export class SqlSnippets {
       kind: this.monaco.languages.CompletionItemKind.Keyword,
       detail: '<关键字>',
       sortText: this.sortText.Keyword,
-      insertText: databaseKeyword.startsWith('$') ? databaseKeyword.slice(1) : databaseKeyword,
+      insertText: databaseKeyword.startsWith('$')
+        ? databaseKeyword.slice(1)
+        : databaseKeyword,
     }));
 
   /**
@@ -324,7 +341,9 @@ export class SqlSnippets {
    * @param { string } databaseName
    * @returns { Array<SuggestOption> } []
    */
-  getTableOptionsSuggestByDatabaseName = (databaseName: string): Array<SuggestOption> => {
+  getTableOptionsSuggestByDatabaseName = (
+    databaseName: string,
+  ): Array<SuggestOption> => {
     // 从当前输入的数据库当中获取 所有的数据
     const currentDatabase = this.databaseOptions.find(
       (databaseOption: DatabaseOption) =>
@@ -351,7 +370,7 @@ export class SqlSnippets {
     const defaultFieldOptions: Array<SuggestOption> = [];
     this.databaseOptions.forEach((databaseOption: DatabaseOption) => {
       databaseOption.tableOptions.forEach((tableOption: TableOption) => {
-        tableOption.fieldOptions &&
+        if (tableOption.fieldOptions) {
           tableOption.fieldOptions.forEach((fieldOption: FieldOption) => {
             defaultFieldOptions.push({
               label: fieldOption.fieldName || '',
@@ -367,6 +386,7 @@ export class SqlSnippets {
               },
             });
           });
+        }
       });
     });
     return defaultFieldOptions;
@@ -380,7 +400,7 @@ export class SqlSnippets {
     const defaultFieldOptions: Array<SuggestOption> = [];
     this.databaseOptions.forEach((databaseOption: DatabaseOption) => {
       databaseOption.tableOptions.forEach((tableOption: TableOption) => {
-        tableOption.fieldOptions &&
+        if (tableOption.fieldOptions) {
           tableOption.fieldOptions.forEach((fieldOption: FieldOption) => {
             defaultFieldOptions.push({
               label: fieldOption.fieldName || '',
@@ -396,6 +416,7 @@ export class SqlSnippets {
               },
             });
           });
+        }
       });
     });
     return defaultFieldOptions;
@@ -415,7 +436,8 @@ export class SqlSnippets {
     const regTableAliaFrom =
       /(^|(\s+))from\s+([^\s]+(\s+|(\s+as\s+))[^\s]+(\s+|,)\s*)+(\s+(where|left|right|full|join|inner|union))?/gi;
 
-    const regTableAliaJoin = /(^|(\s+))join\s+([^\s]+)\s+(as\s+)?([^\s]+)\s+on/gi;
+    const regTableAliaJoin =
+      /(^|(\s+))join\s+([^\s]+)\s+(as\s+)?([^\s]+)\s+on/gi;
 
     const regTableAliaFromList = sqlText.match(regTableAliaFrom) || [];
 
@@ -425,7 +447,10 @@ export class SqlSnippets {
       ...regTableAliaFromList.map((item) =>
         item
           .replace(/(^|(\s+))from\s+/gi, '')
-          .replace(/\s+(where|left|right|full|join|inner|union)((\s+.*?$)|$)/gi, '')
+          .replace(
+            /\s+(where|left|right|full|join|inner|union)((\s+.*?$)|$)/gi,
+            '',
+          )
           .replace(/\s+as\s+/gi, ' ')
           .trim(),
       ),

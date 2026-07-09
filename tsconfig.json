@@ -1,21 +1,21 @@
 {
   "compilerOptions": {
-    "target": "es5",
+    "target": "es2015",
     "module": "es2015",
     "declaration": true,
     "declarationDir": "./temp",
-    "outDir": "./",
+    "rootDir": "./src",
     "strict": true,
     "sourceMap": false,
     "noImplicitAny": false,
-    "moduleResolution": "node",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "experimentalDecorators": true,
-    "lib": ["es6", "dom"],
+    "lib": ["es2016", "dom"],
     "jsx": "preserve"
   },
-  "files": ["src/index.ts", "src/monaco-editor-vue2.vue", "src/snippets.ts", "src/type.ts"],
-  "include": ["src/**/*.ts", "src/**/*.vue", "examples/main.ts"],
-  "exclude": ["node_modules"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "shims-vue.d.ts"],
+  "exclude": ["node_modules", "dist", "temp", "types"]
 }

@@ -1,0 +1,5 @@
+dist
+temp
+types
+node_modules
+.pnpm-store

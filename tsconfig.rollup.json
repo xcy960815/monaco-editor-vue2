@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "declarationDir": "./temp",
+    "emitDeclarationOnly": false
+  },
+  "include": [
+    "src/components/**/*.ts",
+    "src/components/**/*.vue",
+    "shims-vue.d.ts"
+  ]
+}

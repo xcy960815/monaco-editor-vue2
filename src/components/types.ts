@@ -1,19 +1,6 @@
 import * as monaco from 'monaco-editor';
 
 export interface Monaco {
-  // CancellationTokenSource: typeof monaco.CancellationTokenSource
-  // Emitter: typeof monaco.Emitter<any>
-  // KeyCode: typeof monaco.KeyCode
-  // KeyMod: typeof monaco.KeyMod
-  // MarkerSeverity: typeof monaco.MarkerSeverity
-  // MarkerTag: typeof monaco.MarkerTag
-  // Position: typeof monaco.Position
-  // Range: typeof monaco.Range
-  // Selection: typeof monaco.Selection
-  // SelectionDirection: typeof monaco.SelectionDirection
-  // Token: typeof monaco.Token
-  // Uri: typeof monaco.Uri
-  // editor: typeof monaco.editor
   languages: typeof monaco.languages;
 }
 
@@ -47,11 +34,10 @@ export type SortText = {
 };
 
 // 重写monaco-editor建议声明
-export interface SuggestOption
-  extends Pick<
-    monaco.languages.CompletionItem,
-    Exclude<keyof monaco.languages.CompletionItem, 'range'>
-  > {
+export interface SuggestOption extends Pick<
+  monaco.languages.CompletionItem,
+  Exclude<keyof monaco.languages.CompletionItem, 'range'>
+> {
   range?:
     | monaco.IRange
     | {

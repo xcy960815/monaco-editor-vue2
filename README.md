@@ -1,29 +1,169 @@
-## monacoEditor for vue2
+# monaco-editor-vue2
 
-### 介绍
+A Vue 2 component wrapper for Monaco Editor, focused on SQL editing with keyword, database, table, field and table-alias completion.
 
-一个基于 vue2 构造的 monaco 编辑器插件
+[Online Docs](https://xcy960815.github.io/monaco-editor-vue2/)
 
-#### 安装依赖
+## Features
 
-```npm
-npm install
+- Vue 2 plugin install and named component export.
+- SQL completion powered by Monaco Editor.
+- Custom keyword completion.
+- Database, table and field metadata completion.
+- Table alias field completion for common `from` and `join` SQL patterns.
+- TypeScript declarations without `any` in the public API.
+- Rollup library output in ES, UMD, minified UMD and CSS files.
+
+## Install
+
+```bash
+pnpm add monaco-editor-vue2 monaco-editor
 ```
 
-#### 启动模板插件
+`vue@^2.7.7` and `monaco-editor@0.27.0` are peer dependencies. Make sure your app already provides them.
 
-```npm
-npm run dev
+## Global Registration
+
+```ts
+import Vue from 'vue';
+import MonacoEditorVue2 from 'monaco-editor-vue2';
+import 'monaco-editor-vue2/style.css';
+
+Vue.use(MonacoEditorVue2);
 ```
 
-#### 全局 link
-
-```npm
-npm run link
+```vue
+<template>
+  <monaco-editor-vue2
+    v-model="sql"
+    :height="360"
+    :database-options="databaseOptions"
+    monaco-editor-theme="vs-dark"
+  />
+</template>
 ```
 
-#### 启动测试模板
+## Local Registration
 
-```npm
-npm run serve
+```vue
+<template>
+  <MonacoEditorVue2
+    v-model="sql"
+    :height="360"
+    :database-options="databaseOptions"
+  />
+</template>
+
+<script lang="ts">
+import Vue from 'vue';
+import { MonacoEditorVue2 } from 'monaco-editor-vue2';
+import type { DatabaseOption } from 'monaco-editor-vue2';
+import 'monaco-editor-vue2/style.css';
+
+export default Vue.extend({
+  components: {
+    MonacoEditorVue2,
+  },
+  data() {
+    const databaseOptions: DatabaseOption[] = [
+      {
+        databaseName: 'demo',
+        tableOptions: [
+          {
+            tableName: 'users',
+            tableComment: 'User table',
+            fieldOptions: [
+              {
+                fieldName: 'id',
+                fieldType: 'bigint',
+                fieldComment: 'Primary key',
+                databaseName: 'demo',
+                tableName: 'users',
+              },
+            ],
+          },
+        ],
+      },
+    ];
+
+    return {
+      sql: 'select * from users',
+      databaseOptions,
+    };
+  },
+});
+</script>
 ```
+
+## API
+
+### Props
+
+| Name                 | Type                                          | Default | Description                                                |
+| -------------------- | --------------------------------------------- | ------- | ---------------------------------------------------------- |
+| `value`              | `string`                                      | `''`    | Editor value, used by `v-model`.                           |
+| `triggerCharacters`  | `string[]`                                    | `[]`    | Extra characters that trigger completion.                  |
+| `customKeywords`     | `string[]`                                    | `[]`    | Extra SQL keywords to show in completion.                  |
+| `databaseOptions`    | `DatabaseOption[]`                            | `[]`    | Database, table and field metadata used by SQL completion. |
+| `width`              | `number`                                      | `0`     | Editor width. Uses parent width when set to `0`.           |
+| `height`             | `number`                                      | `100`   | Editor height.                                             |
+| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`    | Native Monaco Editor options.                              |
+| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'`  | Monaco theme.                                              |
+
+### Events
+
+| Name           | Payload  | Description                          |
+| -------------- | -------- | ------------------------------------ |
+| `update:value` | `string` | Emitted when editor content changes. |
+
+### Types
+
+```ts
+export type FieldOption = {
+  fieldName: string;
+  fieldType: string;
+  fieldComment: string;
+  databaseName: string;
+  tableName: string;
+};
+
+export type TableOption = {
+  tableName: string;
+  tableComment: string;
+  fieldOptions: Array<FieldOption>;
+};
+
+export type DatabaseOption = {
+  databaseName: string;
+  tableOptions: Array<TableOption>;
+};
+```
+
+## Monaco Setup
+
+This package wraps Monaco Editor, but the host application is still responsible for Monaco worker and asset handling. Configure workers according to your bundler setup before using the component in production.
+
+## Development
+
+```bash
+pnpm install
+pnpm dev
+pnpm check
+pnpm lint
+pnpm build
+pnpm docs:dev
+```
+
+## Output
+
+```text
+dist/monaco-editor-vue2.es.js
+dist/monaco-editor-vue2.umd.js
+dist/monaco-editor-vue2.umd.min.js
+dist/monaco-editor-vue2.css
+types/monaco-editor-vue2.d.ts
+```
+
+## License
+
+MIT
