@@ -2,7 +2,8 @@
 
 一个面向 Vue 2 的 Monaco Editor 组件封装，专注 SQL 编辑场景，内置关键字、数据库、表、字段和表别名补全能力。
 
-[在线文档](https://xcy960815.github.io/monaco-editor-vue2/)
+- [在线文档](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
+- [Demo 示例](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html)
 
 ## 特性
 
