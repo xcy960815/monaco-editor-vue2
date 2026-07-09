@@ -51,8 +51,22 @@ export class SqlSnippets {
    * @param {*} databaseOptions 数据库数据
    * @example [{ databaseName: '', tableOptions: [{ tableName: '', fielsOptions: [ {  fieldName: "" ,fieldType: "" ,fieldComment: "" ,databaseName: "" ,tableName: ""  }] }] }]
    */
-  private setDatabaseOption(databaseOptions: Array<DatabaseOption>): void {
+  public setDatabaseOption(databaseOptions: Array<DatabaseOption>): void {
     this.databaseOptions = databaseOptions;
+  }
+
+  /**
+   * @desc 动态设置自定义关键字
+   * @param { Array<string> } customKeywords 自定义关键字
+   */
+  public setCustomKeywords(customKeywords: Array<string>): void {
+    this.customKeywords = customKeywords || [];
+    this.databaseKeywords = [
+      ...Language.keywords,
+      ...Language.operators,
+      ...Language.builtinFunctions,
+      ...this.customKeywords,
+    ];
   }
 
   /**
@@ -82,7 +96,7 @@ export class SqlSnippets {
     // 光标前面当前行文本
     const textBeforePointer = model.getValueInRange({
       startLineNumber: lineNumber,
-      startColumn: 0,
+      startColumn: 1,
       endLineNumber: lineNumber,
       endColumn: column,
     });
@@ -90,7 +104,7 @@ export class SqlSnippets {
     // 光标前第一行到光标位置所有的文本
     const textBeforePointerMulti = model.getValueInRange({
       startLineNumber: 1,
-      startColumn: 0,
+      startColumn: 1,
       endLineNumber: lineNumber,
       endColumn: column,
     });
@@ -100,7 +114,7 @@ export class SqlSnippets {
       startLineNumber: lineNumber,
       startColumn: column,
       endLineNumber: lineNumber,
-      endColumn: model.getLineMaxColumn(model.getLineCount()),
+      endColumn: model.getLineMaxColumn(lineNumber),
     });
 
     // 光标后到最后一行 最后一列 所有的文本
@@ -180,33 +194,39 @@ export class SqlSnippets {
             ...this.getTableOptionsSuggestByDatabaseName(databaseName),
           ],
         };
-      } else if (
-        this.getTableNameAndTableAlia(
-          textBeforePointerMulti.split(';')[
-            textBeforePointerMulti.split(';').length - 1
-          ] + textAfterPointerMulti.split(';')[0],
-        )
-      ) {
+      } else {
+        const directFieldSuggestions = this.getFieldOptionsSuggestByTableName(
+          textBeforeLastTokenNoDot,
+        );
+
+        if (directFieldSuggestions.length) {
+          return {
+            suggestions: directFieldSuggestions,
+          };
+        }
+
+        // <表名>.<字段> 或 <别名>.<字段> 联想
         const tableInfoList = this.getTableNameAndTableAlia(
           textBeforePointerMulti.split(';')[
             textBeforePointerMulti.split(';').length - 1
           ] + textAfterPointerMulti.split(';')[0],
         );
+        const prefix = textBeforeLastTokenNoDot.replace(/^.*,/g, '');
         const currentTable = tableInfoList.find(
           (item) =>
-            item.tableAlia === textBeforeLastTokenNoDot.replace(/^.*,/g, ''),
+            this.normalizeIdentifier(item.tableAlia) ===
+              this.normalizeIdentifier(prefix) ||
+            this.isSameTableName(item.tableName, prefix),
         );
-        // <别名>.<字段> 联想
+
         if (currentTable && currentTable.tableName) {
           return {
-            suggestions: this.getFieldOptionsSuggestByTableAlia(),
-          };
-        } else {
-          return {
-            suggestions: [],
+            suggestions: this.getFieldOptionsSuggestByTableName(
+              currentTable.tableName,
+            ),
           };
         }
-      } else {
+
         return {
           suggestions: [],
         };
@@ -322,7 +342,7 @@ export class SqlSnippets {
   getTableOptionsSuggestions = (): Array<SuggestOption> => {
     const suggestOptions: Array<SuggestOption> = [];
     this.databaseOptions.forEach((databaseOption: DatabaseOption) => {
-      databaseOption.tableOptions.forEach((tableOption: TableOption) => {
+      databaseOption.tableOptions?.forEach((tableOption: TableOption) => {
         suggestOptions.push({
           label: tableOption.tableName || '',
           kind: this.monaco.languages.CompletionItemKind.Struct,
@@ -347,10 +367,11 @@ export class SqlSnippets {
     // 从当前输入的数据库当中获取 所有的数据
     const currentDatabase = this.databaseOptions.find(
       (databaseOption: DatabaseOption) =>
-        databaseOption.databaseName.toLowerCase() === databaseName,
+        this.normalizeIdentifier(databaseOption.databaseName) ===
+        this.normalizeIdentifier(databaseName),
     );
     // console.log("currentDatabase", currentDatabase, databaseName);
-    return currentDatabase
+    return currentDatabase?.tableOptions
       ? currentDatabase.tableOptions.map((tableOption: TableOption) => ({
           label: tableOption.tableName || '',
           kind: this.monaco.languages.CompletionItemKind.Struct,
@@ -369,7 +390,7 @@ export class SqlSnippets {
   getFieldOptionsSuggestions = (): Array<SuggestOption> => {
     const defaultFieldOptions: Array<SuggestOption> = [];
     this.databaseOptions.forEach((databaseOption: DatabaseOption) => {
-      databaseOption.tableOptions.forEach((tableOption: TableOption) => {
+      databaseOption.tableOptions?.forEach((tableOption: TableOption) => {
         if (tableOption.fieldOptions) {
           tableOption.fieldOptions.forEach((fieldOption: FieldOption) => {
             defaultFieldOptions.push({
@@ -393,14 +414,23 @@ export class SqlSnippets {
   };
 
   /**
-   * @desc 根据别名获取所有表字段
+   * @desc 根据表名获取当前表字段
+   * @param { string } tableName 表名
    * @return {Array<SuggestOption>} []
    */
-  getFieldOptionsSuggestByTableAlia = (): Array<SuggestOption> => {
+  getFieldOptionsSuggestByTableName = (
+    tableName: string,
+  ): Array<SuggestOption> => {
     const defaultFieldOptions: Array<SuggestOption> = [];
     this.databaseOptions.forEach((databaseOption: DatabaseOption) => {
-      databaseOption.tableOptions.forEach((tableOption: TableOption) => {
-        if (tableOption.fieldOptions) {
+      databaseOption.tableOptions?.forEach((tableOption: TableOption) => {
+        if (
+          this.isSameTableName(
+            `${databaseOption.databaseName}.${tableOption.tableName}`,
+            tableName,
+          ) &&
+          tableOption.fieldOptions
+        ) {
           tableOption.fieldOptions.forEach((fieldOption: FieldOption) => {
             defaultFieldOptions.push({
               label: fieldOption.fieldName || '',
@@ -421,6 +451,45 @@ export class SqlSnippets {
     });
     return defaultFieldOptions;
   };
+
+  private isSameTableName = (
+    sourceTableName: string,
+    targetTableName: string,
+  ) => {
+    const sourceTable = this.getTableIdentifier(sourceTableName);
+    const targetTable = this.getTableIdentifier(targetTableName);
+
+    if (!sourceTable.tableName || !targetTable.tableName) return false;
+
+    const sameDatabase =
+      !sourceTable.databaseName ||
+      !targetTable.databaseName ||
+      sourceTable.databaseName === targetTable.databaseName;
+
+    return sourceTable.tableName === targetTable.tableName && sameDatabase;
+  };
+
+  private getTableIdentifier = (tableName: string) => {
+    const identifierList = this.normalizeIdentifier(tableName)
+      .split('.')
+      .filter(Boolean);
+    const tableIdentifier = identifierList[identifierList.length - 1] || '';
+    const databaseIdentifier =
+      identifierList.length > 1
+        ? identifierList[identifierList.length - 2]
+        : '';
+
+    return {
+      databaseName: databaseIdentifier,
+      tableName: tableIdentifier,
+    };
+  };
+
+  private normalizeIdentifier = (identifier = '') =>
+    identifier
+      .toLowerCase()
+      .replace(/[`"[\]]/g, '')
+      .trim();
 
   /**
    * @desc 获取sql中所有的表名和别名

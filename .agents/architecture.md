@@ -14,7 +14,7 @@
   - Creates a Monaco editor in `mounted()` after `$nextTick`.
   - Registers SQL completion with `languages.registerCompletionItemProvider('sql', ...)`.
   - Emits `update:value` on Monaco content changes.
-  - Relayouts Monaco when `width` or `height` changes.
+  - Relayouts Monaco when `width` or `height` changes, and observes parent resize when sizing depends on the parent.
   - Updates the Monaco theme when `monacoEditorTheme` changes.
 
 - `src/components/snippets.ts`
@@ -47,14 +47,22 @@ Props from the component:
 - `triggerCharacters: string[]`
 - `customKeywords: string[]`
 - `databaseOptions: DatabaseOption[]`
-- `width: number`
-- `height: number`
+- `width: number | string`
+- `height: number | string`
 - `monacoEditorOption: editor.IStandaloneEditorConstructionOptions`
 - `monacoEditorTheme: 'vs' | 'vs-dark' | 'hc-black'`
 
 Event:
 
 - `update:value` with the current editor string.
+
+Ref-accessible component methods:
+
+- `resetEditor()`
+- `insertText(text: string)`
+- `getSelectedText()`
+- `replaceSelectedText(text: string)`
+- `replaceText(text: string)`
 
 Exports:
 
@@ -87,7 +95,7 @@ Exports:
 
 ## Caution Areas
 
-- `monacoEditorOption` currently replaces the default options when it is non-empty; it is not merged with defaults.
+- `monacoEditorOption` is merged over the default options; `value` and `monacoEditorTheme` are then applied from props.
 - The completion provider is registered globally for Monaco `sql`. Be careful with disposal and repeated component instances.
 - Alias parsing is regex-based, so broaden it with regression cases before changing patterns.
 - `setMonacoEditorStyle()` assumes the editor DOM and parent element exist.

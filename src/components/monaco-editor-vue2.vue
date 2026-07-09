@@ -5,7 +5,7 @@
 <script lang="ts">
 import { SqlSnippets } from './snippets';
 import type { DatabaseOption, ThemeType } from './types';
-import { editor, languages } from 'monaco-editor';
+import { editor, languages, Range } from 'monaco-editor';
 import type { IDisposable, Position } from 'monaco-editor';
 import Vue, { PropType } from 'vue';
 
@@ -42,13 +42,13 @@ export default Vue.extend({
 
     // 编译器的width
     width: {
-      type: Number,
+      type: [Number, String] as PropType<number | string>,
       default: () => 0,
     },
 
     // 编译器的高
     height: {
-      type: Number,
+      type: [Number, String] as PropType<number | string>,
       default: () => 100,
       // required: true,
     },
@@ -75,6 +75,10 @@ export default Vue.extend({
       monacoEditorDom: null as HTMLElement | null,
       // 编译器提示
       completionItemProvider: null as IDisposable | null,
+      // SQL 联想实例
+      sqlSnippets: null as SqlSnippets | null,
+      // 父容器尺寸变化监听
+      resizeObserver: null as ResizeObserver | null,
       // 编译器默认配置项
       monacoEditorDefaultOption: {
         acceptSuggestionOnCommitCharacter: false,
@@ -83,7 +87,7 @@ export default Vue.extend({
         lineHeight: 30,
         value: this.value,
         language: 'sql',
-        theme: 'vs-dark',
+        theme: this.monacoEditorTheme,
         selectOnLineNumbers: true,
         contextmenu: false, // 关闭右键
         suggestOnTriggerCharacters: true,
@@ -117,12 +121,28 @@ export default Vue.extend({
     width: {
       handler: function () {
         this.setMonacoEditorStyle();
+        this.syncResizeObserver();
       },
     },
     height: {
       handler: function () {
         this.setMonacoEditorStyle();
+        this.syncResizeObserver();
       },
+    },
+    // 监听 数据库数据
+    databaseOptions: {
+      handler: function (databaseOptions: Array<DatabaseOption>) {
+        this.sqlSnippets?.setDatabaseOption(databaseOptions);
+      },
+      deep: true,
+    },
+    // 监听 自定义关键字
+    customKeywords: {
+      handler: function (customKeywords: Array<string>) {
+        this.sqlSnippets?.setCustomKeywords(customKeywords);
+      },
+      deep: true,
     },
   },
 
@@ -137,35 +157,99 @@ export default Vue.extend({
   },
   // 销毁时 销毁 编译器
   beforeDestroy() {
+    this.completionItemProvider?.dispose();
+    this.resizeObserver?.disconnect();
     this.monacoEditor?.dispose();
+    this.completionItemProvider = null;
+    this.resizeObserver = null;
+    this.sqlSnippets = null;
+    this.monacoEditor = null;
   },
 
   methods: {
     // 设置 编译器 宽高
     setMonacoEditorStyle() {
-      // 获取 monacoEditorDom 节点的父节点
-      const parentElementWidth = window.getComputedStyle(
-        this.monacoEditorDom!.parentElement!,
-      ).width;
+      if (!this.monacoEditorDom?.parentElement) return;
 
-      const parentElementWidthNumber = Number(
-        parentElementWidth.substring(0, parentElementWidth.length - 2),
+      // 获取 monacoEditorDom 节点的父节点
+      const parentElementRect =
+        this.monacoEditorDom.parentElement.getBoundingClientRect();
+
+      const editorWidth = this.resolveEditorSize(
+        this.width,
+        parentElementRect.width,
+        parentElementRect.width,
       );
-      // 设置父容器的宽高
-      // this.monacoEditorDom!.parentElement!.style.width = `${
-      //   this.width ? this.width : parentElementWidthNumber
-      // }px`;
+      const editorHeight = this.resolveEditorSize(
+        this.height,
+        parentElementRect.height,
+        100,
+      );
 
       // 设置 编译器 宽高
       this.monacoEditor?.layout({
-        width: this.width ? this.width : parentElementWidthNumber,
-        height: this.height,
+        width: editorWidth,
+        height: editorHeight,
       });
+    },
+
+    // 解析 number、百分比字符串和 px 字符串尺寸
+    resolveEditorSize(
+      size: number | string,
+      parentSize: number,
+      fallbackSize: number,
+    ) {
+      if (typeof size === 'number') {
+        return size > 0 ? size : parentSize || fallbackSize;
+      }
+
+      const normalizedSize = size.trim();
+      if (normalizedSize.endsWith('%')) {
+        const ratio = Number(normalizedSize.replace('%', ''));
+        return Number.isFinite(ratio)
+          ? (parentSize * ratio) / 100 || fallbackSize
+          : fallbackSize;
+      }
+
+      const pixelSize = Number.parseFloat(normalizedSize.replace('px', ''));
+      return Number.isFinite(pixelSize)
+        ? pixelSize
+        : parentSize || fallbackSize;
+    },
+
+    // 当尺寸依赖父容器时，监听父容器变化并重新 layout
+    syncResizeObserver() {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = null;
+
+      if (!this.shouldObserveParentResize()) return;
+      if (typeof window === 'undefined' || !('ResizeObserver' in window)) {
+        return;
+      }
+
+      const parentElement = this.monacoEditorDom?.parentElement;
+      if (!parentElement) return;
+
+      this.resizeObserver = new ResizeObserver(() => {
+        this.setMonacoEditorStyle();
+      });
+      this.resizeObserver.observe(parentElement);
+    },
+
+    shouldObserveParentResize() {
+      return (
+        this.usesParentSize(this.width) || this.usesParentSize(this.height)
+      );
+    },
+
+    usesParentSize(size: number | string) {
+      if (typeof size === 'number') return size <= 0;
+      return size.trim().endsWith('%');
     },
 
     // 初始化 editor
     initEditor() {
-      const sqlSnippets = new SqlSnippets(
+      this.sqlSnippets = new SqlSnippets(
         this.customKeywords,
         this.databaseOptions,
       );
@@ -180,16 +264,18 @@ export default Vue.extend({
             model: editor.ITextModel,
             position: Position,
           ) =>
-            sqlSnippets.provideCompletionItems(
+            this.sqlSnippets!.provideCompletionItems(
               model,
               position,
             ) as languages.ProviderResult<languages.CompletionList>,
         },
       );
-      const monacoEditorOption =
-        JSON.stringify(this.monacoEditorOption) === '{}'
-          ? this.monacoEditorDefaultOption
-          : this.monacoEditorOption;
+      const monacoEditorOption = {
+        ...this.monacoEditorDefaultOption,
+        ...this.monacoEditorOption,
+        value: this.value,
+        theme: this.monacoEditorTheme,
+      };
 
       // 创建editor实例
       this.monacoEditor = editor.create(
@@ -197,12 +283,84 @@ export default Vue.extend({
         monacoEditorOption,
       );
       // 渲染 编译器 宽高
-      if (this.height) this.setMonacoEditorStyle();
+      this.setMonacoEditorStyle();
+      this.syncResizeObserver();
 
       // 监听编译器里面的值的变化
       this.monacoEditor.onDidChangeModelContent(() => {
         this.$emit('update:value', this.monacoEditor?.getValue());
       });
+    },
+
+    // 重置 编译器 内容
+    resetEditor() {
+      this.monacoEditor?.setValue('');
+    },
+
+    // 在光标处插入文本
+    insertText(text: string) {
+      const position = this.monacoEditor?.getPosition();
+      if (!this.monacoEditor || !position) return;
+
+      this.monacoEditor.executeEdits('', [
+        {
+          range: new Range(
+            position.lineNumber,
+            position.column,
+            position.lineNumber,
+            position.column,
+          ),
+          text,
+          forceMoveMarkers: true,
+        },
+      ]);
+      this.monacoEditor.focus();
+    },
+
+    // 获取编辑器中当前选中的文本
+    getSelectedText() {
+      const selection = this.monacoEditor?.getSelection();
+      const model = this.monacoEditor?.getModel();
+      if (!selection || selection.isEmpty() || !model) return '';
+
+      return model.getValueInRange(selection);
+    },
+
+    // 替换当前选中的文本
+    replaceSelectedText(text: string) {
+      const selection = this.monacoEditor?.getSelection();
+      if (!this.monacoEditor || !selection || selection.isEmpty()) {
+        return false;
+      }
+
+      this.monacoEditor.pushUndoStop();
+      this.monacoEditor.executeEdits('', [
+        {
+          range: selection,
+          text,
+          forceMoveMarkers: true,
+        },
+      ]);
+      this.monacoEditor.pushUndoStop();
+      this.monacoEditor.focus();
+      return true;
+    },
+
+    // 替换编辑器全部文本
+    replaceText(text: string) {
+      const model = this.monacoEditor?.getModel();
+      if (!this.monacoEditor || !model) return;
+
+      this.monacoEditor.pushUndoStop();
+      this.monacoEditor.executeEdits('', [
+        {
+          range: model.getFullModelRange(),
+          text,
+          forceMoveMarkers: true,
+        },
+      ]);
+      this.monacoEditor.pushUndoStop();
+      this.monacoEditor.focus();
     },
   },
 });

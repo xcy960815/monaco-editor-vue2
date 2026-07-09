@@ -14,6 +14,8 @@ A Vue 2 component wrapper for Monaco Editor, focused on SQL editing with keyword
 - Custom keyword completion.
 - Database, table and field metadata completion.
 - Table alias field completion for common `from` and `join` SQL patterns.
+- Percentage-based sizing with parent resize relayout.
+- Ref methods for inserting, selecting and replacing editor text.
 - TypeScript declarations without `any` in the public API.
 - Rollup library output in ES, UMD, minified UMD and CSS files.
 
@@ -102,22 +104,34 @@ export default Vue.extend({
 
 ### Props
 
-| Name                 | Type                                          | Default | Description                                                |
-| -------------------- | --------------------------------------------- | ------- | ---------------------------------------------------------- |
-| `value`              | `string`                                      | `''`    | Editor value, used by `v-model`.                           |
-| `triggerCharacters`  | `string[]`                                    | `[]`    | Extra characters that trigger completion.                  |
-| `customKeywords`     | `string[]`                                    | `[]`    | Extra SQL keywords to show in completion.                  |
-| `databaseOptions`    | `DatabaseOption[]`                            | `[]`    | Database, table and field metadata used by SQL completion. |
-| `width`              | `number`                                      | `0`     | Editor width. Uses parent width when set to `0`.           |
-| `height`             | `number`                                      | `100`   | Editor height.                                             |
-| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`    | Native Monaco Editor options.                              |
-| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'`  | Monaco theme.                                              |
+| Name                 | Type                                          | Default | Description                                                                       |
+| -------------------- | --------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `value`              | `string`                                      | `''`    | Editor value, used by `v-model`.                                                  |
+| `triggerCharacters`  | `string[]`                                    | `[]`    | Extra characters that trigger completion.                                         |
+| `customKeywords`     | `string[]`                                    | `[]`    | Extra SQL keywords to show in completion.                                         |
+| `databaseOptions`    | `DatabaseOption[]`                            | `[]`    | Database, table and field metadata used by SQL completion.                        |
+| `width`              | `number \| string`                            | `0`     | Editor width. Supports pixels and percentages. Uses parent width when set to `0`. |
+| `height`             | `number \| string`                            | `100`   | Editor height. Supports pixels and percentages.                                   |
+| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`    | Native Monaco Editor options merged with defaults.                                |
+| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'`  | Monaco theme.                                                                     |
 
 ### Events
 
 | Name           | Payload  | Description                          |
 | -------------- | -------- | ------------------------------------ |
 | `update:value` | `string` | Emitted when editor content changes. |
+
+### Methods
+
+Use these methods through a component ref.
+
+| Name                  | Parameters     | Returns   | Description                        |
+| --------------------- | -------------- | --------- | ---------------------------------- |
+| `resetEditor`         | -              | `void`    | Clear the editor content.          |
+| `insertText`          | `text: string` | `void`    | Insert text at the current cursor. |
+| `getSelectedText`     | -              | `string`  | Get the current selected text.     |
+| `replaceSelectedText` | `text: string` | `boolean` | Replace the current selected text. |
+| `replaceText`         | `text: string` | `void`    | Replace the full editor content.   |
 
 ### Types
 
