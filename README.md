@@ -3,7 +3,9 @@
 A Vue 2 component wrapper for Monaco Editor, focused on SQL editing with keyword, database, table, field and table-alias completion.
 
 - [Online Docs](https://xcy960815.github.io/monaco-editor-vue2/)
+- [中文文档](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
 - [Demo](https://xcy960815.github.io/monaco-editor-vue2/guide/demo.html)
+- [中文 Demo](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html)
 
 ## Features
 
