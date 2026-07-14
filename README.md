@@ -4,6 +4,9 @@
 [![npm downloads](https://img.shields.io/npm/dm/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
 [![CI build](https://img.shields.io/github/actions/workflow/status/xcy960815/monaco-editor-vue2/deploy-docs.yml?branch=master&label=build)](https://github.com/xcy960815/monaco-editor-vue2/actions/workflows/deploy-docs.yml)
 [![license](https://img.shields.io/npm/l/monaco-editor-vue2.svg)](LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/xcy960815/monaco-editor-vue2.svg)](https://github.com/xcy960815/monaco-editor-vue2/issues)
+[![GitHub stars](https://img.shields.io/github/stars/xcy960815/monaco-editor-vue2.svg?style=social&label=Stars)](https://github.com/xcy960815/monaco-editor-vue2)
+[![GitHub forks](https://img.shields.io/github/forks/xcy960815/monaco-editor-vue2.svg?style=social&label=Fork)](https://github.com/xcy960815/monaco-editor-vue2)
 
 A Vue 2 component wrapper for Monaco Editor, focused on SQL editing with keyword, database, table, field and table-alias completion.
 
