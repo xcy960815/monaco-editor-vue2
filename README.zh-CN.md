@@ -1,5 +1,10 @@
 # monaco-editor-vue2
 
+[![npm version](https://img.shields.io/npm/v/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
+[![npm downloads](https://img.shields.io/npm/dm/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
+[![CI build](https://img.shields.io/github/actions/workflow/status/xcy960815/monaco-editor-vue2/deploy-docs.yml?branch=master&label=build)](https://github.com/xcy960815/monaco-editor-vue2/actions/workflows/deploy-docs.yml)
+[![license](https://img.shields.io/npm/l/monaco-editor-vue2.svg)](LICENSE)
+
 一个面向 Vue 2 的 Monaco Editor 组件封装，专注 SQL 编辑场景，内置关键字、数据库、表、字段和表别名补全能力。
 
 - [在线文档](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
