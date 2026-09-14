@@ -178,11 +178,13 @@ export class SqlSnippets {
         textBeforeLastToken.length - 1,
       );
 
-      // 是否是数据库
+      // 是否是数据库(反引号/引号包裹与大小写变体统一归一化后比较)
       const databaseOption = this.databaseOptions.find(
         (databaseOption: DatabaseOption) =>
-          databaseOption.databaseName.toLowerCase() ===
-          textBeforeLastTokenNoDot.replace(/^.*,/g, ''),
+          this.normalizeIdentifier(databaseOption.databaseName) ===
+          this.normalizeIdentifier(
+            textBeforeLastTokenNoDot.replace(/^.*,/g, ''),
+          ),
       );
 
       if (databaseOption) {

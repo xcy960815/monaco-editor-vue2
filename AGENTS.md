@@ -7,7 +7,7 @@
 - The package exports a Vue plugin as default, a named `MonacoEditorVue2` component, and public TypeScript types.
 - Rollup builds library files into `dist/`; TypeScript plus API Extractor roll up declarations into `types/monaco-editor-vue2.d.ts`.
 - VitePress docs live under `docs/`; the docs package has its own `docs/package.json`.
-- There is no configured automated test framework or `test` script at the moment.
+- Unit tests use Vitest and live in `tests/`; run them with `pnpm test`.
 
 ## Start Here
 
@@ -41,6 +41,7 @@
 - `pnpm install`: install workspace dependencies.
 - `pnpm dev`: run the local Vite demo.
 - `pnpm check`: run TypeScript checking with `tsc --noEmit`.
+- `pnpm test`: run the Vitest unit tests in `tests/` (no browser required).
 - `pnpm lint`: run ESLint.
 - `pnpm format:check`: check Prettier formatting.
 - `pnpm build`: build Rollup library output and declaration rollup.
@@ -55,4 +56,4 @@
 - `rollup.config.js` deletes and recreates `dist/`, `temp/`, and `types/` during `pnpm build`.
 - `vue` and `monaco-editor` are peer dependencies and Rollup externals; do not bundle them into the library without an explicit packaging decision.
 - Monaco worker and asset setup are the host application's responsibility; keep README/docs clear about that.
-- No automated test runner is currently configured; use `pnpm check`, `pnpm lint`, `pnpm build`, and manual demo/docs verification as the default safety net.
+- `pnpm test` (Vitest in `tests/`), `pnpm check`, `pnpm lint`, `pnpm build`, and manual demo/docs verification form the default safety net.

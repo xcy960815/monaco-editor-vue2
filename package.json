@@ -28,6 +28,8 @@
     "build": "rollup -c && tsc -p tsconfig.rollup.json --emitDeclarationOnly && api-extractor run && rm -rf ./temp",
     "build:watch": "rollup -c -w",
     "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "docs:dev": "pnpm --dir docs dev",
     "docs:build": "pnpm --dir docs build",
     "docs:preview": "pnpm --dir docs preview",
@@ -82,6 +84,7 @@
     "@rollup/plugin-replace": "^6.0.2",
     "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^12.1.4",
+    "@vitejs/plugin-vue2": "^2.3.3",
     "eslint": "^9.30.1",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-vue": "^9.31.0",
@@ -98,10 +101,10 @@
     "tslib": "^2.0.3",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.35.1",
+    "vite": "^5.4.10",
+    "vitest": "^3.2.7",
     "vue": "^2.7.7",
     "vue-eslint-parser": "^9.4.3",
-    "vue-template-compiler": "^2.7.7",
-    "@vitejs/plugin-vue2": "^2.3.3",
-    "vite": "^5.4.10"
+    "vue-template-compiler": "^2.7.7"
   }
 }
