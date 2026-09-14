@@ -351,10 +351,37 @@ export default Vue.extend({
       }
     },
     copyInstall(): void {
-      navigator.clipboard
-        .writeText(this.installCommand)
-        .then(() => this.showToast('安装命令已复制'))
-        .catch(() => this.showToast('复制失败', 'err'));
+      const done = (ok: boolean) =>
+        this.showToast(ok ? '安装命令已复制' : '复制失败', ok ? 'ok' : 'err');
+      if (
+        navigator.clipboard &&
+        typeof navigator.clipboard.writeText === 'function'
+      ) {
+        navigator.clipboard
+          .writeText(this.installCommand)
+          .then(() => done(true))
+          .catch(() => done(this.fallbackCopy(this.installCommand)));
+      } else {
+        done(this.fallbackCopy(this.installCommand));
+      }
+    },
+    // 受限环境（无剪贴板权限/非安全上下文）下的复制降级方案
+    fallbackCopy(text: string): boolean {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
     },
     showToast(message: string, kind: 'ok' | 'err' = 'ok'): void {
       const id = ++this.toastSeq;
