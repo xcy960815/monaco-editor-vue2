@@ -125,21 +125,27 @@ export default Vue.extend({
 
 ### Events
 
-| Name           | Payload  | Description                          |
-| -------------- | -------- | ------------------------------------ |
-| `update:value` | `string` | Emitted when editor content changes. |
+| Name               | Payload                               | Description                               |
+| ------------------ | ------------------------------------- | ----------------------------------------- |
+| `update:value`     | `string`                              | Emitted when editor content changes.      |
+| `editor-ready`     | `editor.IStandaloneCodeEditor`        | Emitted once after the editor is created. |
+| `focus`            | -                                     | Emitted when the editor gains focus.      |
+| `blur`             | -                                     | Emitted when the editor loses focus.      |
+| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | Emitted when the cursor position changes. |
+| `selection-change` | `editor.ICursorSelectionChangedEvent` | Emitted when the selection changes.       |
 
 ### Methods
 
 Use these methods through a component ref.
 
-| Name                  | Parameters     | Returns   | Description                        |
-| --------------------- | -------------- | --------- | ---------------------------------- |
-| `resetEditor`         | -              | `void`    | Clear the editor content.          |
-| `insertText`          | `text: string` | `void`    | Insert text at the current cursor. |
-| `getSelectedText`     | -              | `string`  | Get the current selected text.     |
-| `replaceSelectedText` | `text: string` | `boolean` | Replace the current selected text. |
-| `replaceText`         | `text: string` | `void`    | Replace the full editor content.   |
+| Name                  | Parameters     | Returns                                | Description                                   |
+| --------------------- | -------------- | -------------------------------------- | --------------------------------------------- |
+| `resetEditor`         | -              | `void`                                 | Clear the editor content.                     |
+| `insertText`          | `text: string` | `void`                                 | Insert text at the current cursor.            |
+| `getSelectedText`     | -              | `string`                               | Get the current selected text.                |
+| `replaceSelectedText` | `text: string` | `boolean`                              | Replace the current selected text.            |
+| `replaceText`         | `text: string` | `void`                                 | Replace the full editor content.              |
+| `getEditor`           | -              | `editor.IStandaloneCodeEditor \| null` | Get the raw Monaco editor instance or `null`. |
 
 ### Types
 
@@ -174,6 +180,7 @@ This package wraps Monaco Editor, but the host application is still responsible 
 pnpm install
 pnpm dev
 pnpm check
+pnpm test
 pnpm lint
 pnpm build
 pnpm docs:dev

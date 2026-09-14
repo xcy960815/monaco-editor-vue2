@@ -122,21 +122,27 @@ export default Vue.extend({
 
 ### Events
 
-| 名称           | 参数     | 说明                   |
-| -------------- | -------- | ---------------------- |
-| `update:value` | `string` | 编辑器内容变化时触发。 |
+| 名称               | 参数                                  | 说明                           |
+| ------------------ | ------------------------------------- | ------------------------------ |
+| `update:value`     | `string`                              | 编辑器内容变化时触发。         |
+| `editor-ready`     | `editor.IStandaloneCodeEditor`        | 编辑器实例创建完成后触发一次。 |
+| `focus`            | -                                     | 编辑器获得焦点时触发。         |
+| `blur`             | -                                     | 编辑器失去焦点时触发。         |
+| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | 光标位置变化时触发。           |
+| `selection-change` | `editor.ICursorSelectionChangedEvent` | 选区变化时触发。               |
 
 ### Methods
 
 通过组件 ref 调用。
 
-| 名称                  | 参数           | 返回值    | 说明                   |
-| --------------------- | -------------- | --------- | ---------------------- |
-| `resetEditor`         | -              | `void`    | 清空编辑器内容。       |
-| `insertText`          | `text: string` | `void`    | 在当前光标处插入文本。 |
-| `getSelectedText`     | -              | `string`  | 获取当前选中文本。     |
-| `replaceSelectedText` | `text: string` | `boolean` | 替换当前选中文本。     |
-| `replaceText`         | `text: string` | `void`    | 替换编辑器全部内容。   |
+| 名称                  | 参数           | 返回值                                 | 说明                                              |
+| --------------------- | -------------- | -------------------------------------- | ------------------------------------------------- |
+| `resetEditor`         | -              | `void`                                 | 清空编辑器内容。                                  |
+| `insertText`          | `text: string` | `void`                                 | 在当前光标处插入文本。                            |
+| `getSelectedText`     | -              | `string`                               | 获取当前选中文本。                                |
+| `replaceSelectedText` | `text: string` | `boolean`                              | 替换当前选中文本。                                |
+| `replaceText`         | `text: string` | `void`                                 | 替换编辑器全部内容。                              |
+| `getEditor`           | -              | `editor.IStandaloneCodeEditor \| null` | 获取原生 Monaco 编辑器实例，未初始化时为 `null`。 |
 
 ### 类型
 
@@ -171,6 +177,7 @@ export type DatabaseOption = {
 pnpm install
 pnpm dev
 pnpm check
+pnpm test
 pnpm lint
 pnpm build
 pnpm docs:dev

@@ -9,6 +9,9 @@ import { editor, languages, Range } from 'monaco-editor';
 import type { IDisposable, Position } from 'monaco-editor';
 import Vue, { PropType } from 'vue';
 
+// 编辑器事件句柄保存在该属性上而非 data(),避免 Vue 2 递归观察 IDisposable 对象
+type MonacoEditorVM = Vue & { editorEventDisposables: IDisposable[] };
+
 export default Vue.extend({
   name: 'MonacoEditorVue2',
   model: {
@@ -146,6 +149,10 @@ export default Vue.extend({
     },
   },
 
+  created() {
+    (this as MonacoEditorVM).editorEventDisposables = [];
+  },
+
   mounted() {
     // setTimeout(() => {
     //   console.log(this.databaseOptions);
@@ -157,6 +164,10 @@ export default Vue.extend({
   },
   // 销毁时 销毁 编译器
   beforeDestroy() {
+    // 先释放编辑器事件监听,再销毁编辑器实例
+    const vm = this as MonacoEditorVM;
+    vm.editorEventDisposables.forEach((disposable) => disposable.dispose());
+    vm.editorEventDisposables = [];
     this.completionItemProvider?.dispose();
     this.resizeObserver?.disconnect();
     this.monacoEditor?.dispose();
@@ -290,6 +301,30 @@ export default Vue.extend({
       this.monacoEditor.onDidChangeModelContent(() => {
         this.$emit('update:value', this.monacoEditor?.getValue());
       });
+
+      // 监听编辑器焦点、光标与选区变化
+      (this as MonacoEditorVM).editorEventDisposables = [
+        this.monacoEditor.onDidFocusEditorText(() => {
+          this.$emit('focus');
+        }),
+        this.monacoEditor.onDidBlurEditorText(() => {
+          this.$emit('blur');
+        }),
+        this.monacoEditor.onDidChangeCursorPosition((event) => {
+          this.$emit('cursor-change', event);
+        }),
+        this.monacoEditor.onDidChangeCursorSelection((event) => {
+          this.$emit('selection-change', event);
+        }),
+      ];
+
+      // 编辑器实例就绪
+      this.$emit('editor-ready', this.monacoEditor);
+    },
+
+    // 获取编辑器实例,未初始化时返回 null
+    getEditor(): editor.IStandaloneCodeEditor | null {
+      return this.monacoEditor;
     },
 
     // 重置 编译器 内容
