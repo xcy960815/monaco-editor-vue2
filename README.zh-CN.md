@@ -1,38 +1,34 @@
 # monaco-editor-vue2
 
-[![npm version](https://img.shields.io/npm/v/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
-[![npm downloads](https://img.shields.io/npm/dm/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
-[![CI build](https://img.shields.io/github/actions/workflow/status/xcy960815/monaco-editor-vue2/deploy-docs.yml?branch=master&label=build)](https://github.com/xcy960815/monaco-editor-vue2/actions/workflows/deploy-docs.yml)
-[![license](https://img.shields.io/npm/l/monaco-editor-vue2.svg)](LICENSE)
+[English README](./README.md)
 
-一个面向 Vue 2 的 Monaco Editor 组件封装，专注 SQL 编辑场景，内置关键字、数据库、表、字段和表别名补全能力。
+- 文档地址：[https://xcy960815.github.io/monaco-editor-vue2/zh-CN/](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
+- 在线 Demo：[https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html)
 
-- [在线文档](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
-- [English Docs](https://xcy960815.github.io/monaco-editor-vue2/)
-- [Demo 示例](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html)
-- [English Demo](https://xcy960815.github.io/monaco-editor-vue2/guide/demo.html)
+`monaco-editor-vue2` 是包了一层 Monaco Editor 的 Vue 2 组件，用来编辑 SQL。
 
-## 特性
+补全包括 SQL 关键字、自定义关键字，以及传入的库、表、字段。`from` 和 `join` 里的表别名可以补全那张表的字段。对等依赖是 `vue@^2.7.7` 和 `monaco-editor@0.27.0`。
 
-- 支持 Vue 2 插件式全局安装，也支持具名组件导入。
-- 基于 Monaco Editor 提供 SQL 补全。
-- 支持自定义关键字补全。
-- 支持数据库、表、字段元数据补全。
-- 支持常见 `from`、`join` SQL 片段中的表别名字段补全。
-- 支持百分比宽高，并在父容器尺寸变化后自动重新布局。
-- 支持通过组件 ref 插入、获取和替换编辑器文本。
-- 对外 TypeScript 声明不包含 `any`。
-- Rollup 输出 ES、UMD、压缩 UMD 和 CSS 产物。
+## 功能特性
+
+- 可以全局注册，也可以按组件引入
+- 用 `v-model` 读写编辑器内容
+- 支持库、表、字段和别名补全
+- 宽高可以用像素或百分比
+- 通过 ref 插入、替换和读取选区
+- 内置 TypeScript 类型声明
 
 ## 安装
 
 ```bash
-pnpm add monaco-editor-vue2 monaco-editor
+npm install monaco-editor-vue2 monaco-editor@0.27.0 -S
 ```
 
-`vue@^2.7.7` 和 `monaco-editor@0.27.0` 是 peer dependencies，需要由你的业务项目提供。
+```bash
+pnpm add monaco-editor-vue2 monaco-editor@0.27.0
+```
 
-## 全局注册
+## 快速开始
 
 ```ts
 import Vue from 'vue';
@@ -51,148 +47,115 @@ Vue.use(MonacoEditorVue2);
     monaco-editor-theme="vs-dark"
   />
 </template>
-```
 
-## 局部注册
-
-```vue
-<template>
-  <MonacoEditorVue2
-    v-model="sql"
-    :height="360"
-    :database-options="databaseOptions"
-  />
-</template>
-
-<script lang="ts">
-import Vue from 'vue';
-import { MonacoEditorVue2 } from 'monaco-editor-vue2';
-import type { DatabaseOption } from 'monaco-editor-vue2';
-import 'monaco-editor-vue2/style.css';
-
-export default Vue.extend({
-  components: {
-    MonacoEditorVue2,
-  },
+<script>
+export default {
   data() {
-    const databaseOptions: DatabaseOption[] = [
-      {
-        databaseName: 'demo',
-        tableOptions: [
-          {
-            tableName: 'users',
-            tableComment: '用户表',
-            fieldOptions: [
-              {
-                fieldName: 'id',
-                fieldType: 'bigint',
-                fieldComment: '主键',
-                databaseName: 'demo',
-                tableName: 'users',
-              },
-            ],
-          },
-        ],
-      },
-    ];
-
     return {
       sql: 'select * from users',
-      databaseOptions,
-    };
+      databaseOptions: [],
+    }
   },
-});
+}
 </script>
 ```
+
+样式是单独的文件。要引入 `monaco-editor-vue2/style.css`，否则编辑器没有布局。
+
+局部注册时，从同一个包引入具名导出 `MonacoEditorVue2`。
+
+## CDN / UMD 用法
+
+先加载 Vue 2，再加载一个把 Monaco 挂到全局 `monaco` 的构建。UMD 全局名是 `MonacoEditorVue2`。插件是默认导出。
+
+```html
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/monaco-editor-vue2/dist/monaco-editor-vue2.css"
+/>
+<script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+<script src="https://unpkg.com/monaco-editor-vue2/dist/monaco-editor-vue2.umd.min.js"></script>
+<script>
+  Vue.use(MonacoEditorVue2.default)
+</script>
+```
+
+组件标签是 `monaco-editor-vue2`。具名组件是 `MonacoEditorVue2.MonacoEditorVue2`。
 
 ## API
 
 ### Props
 
-| 名称                 | 类型                                          | 默认值 | 说明                                                    |
-| -------------------- | --------------------------------------------- | ------ | ------------------------------------------------------- |
-| `value`              | `string`                                      | `''`   | 编辑器内容，支持 `v-model`。                            |
-| `triggerCharacters`  | `string[]`                                    | `[]`   | 额外的补全触发字符。                                    |
-| `customKeywords`     | `string[]`                                    | `[]`   | 自定义 SQL 关键字。                                     |
-| `databaseOptions`    | `DatabaseOption[]`                            | `[]`   | 数据库、表、字段元数据，用于 SQL 补全。                 |
-| `width`              | `number \| string`                            | `0`    | 编辑器宽度，支持像素和百分比，为 `0` 时使用父容器宽度。 |
-| `height`             | `number \| string`                            | `100`  | 编辑器高度，支持像素和百分比。                          |
-| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`   | 原生 Monaco Editor 配置，会与默认配置合并。             |
-| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'` | Monaco 主题。                                           |
+| 参数                 | 类型                                          | 默认值 | 说明                                      |
+| -------------------- | --------------------------------------------- | ------ | ----------------------------------------- |
+| `value`              | `string`                                      | `''`   | 编辑器文本，也就是 `v-model`              |
+| `triggerCharacters`  | `string[]`                                    | `[]`   | 额外触发补全的字符                        |
+| `customKeywords`     | `string[]`                                    | `[]`   | 额外的 SQL 关键字                         |
+| `databaseOptions`    | `DatabaseOption[]`                            | `[]`   | 补全用的库、表、字段                      |
+| `width`              | `number \| string`                            | `0`    | 像素或百分比。`0` 使用父元素宽度          |
+| `height`             | `number \| string`                            | `100`  | 像素或百分比                              |
+| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`   | Monaco 原生选项，同名字段覆盖组件默认值   |
+| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'` | 主题                                      |
 
-### Events
+### 事件
 
-| 名称               | 参数                                  | 说明                           |
-| ------------------ | ------------------------------------- | ------------------------------ |
-| `update:value`     | `string`                              | 编辑器内容变化时触发。         |
-| `editor-ready`     | `editor.IStandaloneCodeEditor`        | 编辑器实例创建完成后触发一次。 |
-| `focus`            | -                                     | 编辑器获得焦点时触发。         |
-| `blur`             | -                                     | 编辑器失去焦点时触发。         |
-| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | 光标位置变化时触发。           |
-| `selection-change` | `editor.ICursorSelectionChangedEvent` | 选区变化时触发。               |
+| 事件               | 参数                                  | 说明               |
+| ------------------ | ------------------------------------- | ------------------ |
+| `update:value`     | `string`                              | 文本变化           |
+| `editor-ready`     | `editor.IStandaloneCodeEditor`        | 编辑器创建完成     |
+| `focus`            | —                                     | 获得焦点           |
+| `blur`             | —                                     | 失去焦点           |
+| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | 光标移动           |
+| `selection-change` | `editor.ICursorSelectionChangedEvent` | 选区变化           |
 
-### Methods
+### 方法
 
 通过组件 ref 调用。
 
-| 名称                  | 参数           | 返回值                                 | 说明                                              |
-| --------------------- | -------------- | -------------------------------------- | ------------------------------------------------- |
-| `resetEditor`         | -              | `void`                                 | 清空编辑器内容。                                  |
-| `insertText`          | `text: string` | `void`                                 | 在当前光标处插入文本。                            |
-| `getSelectedText`     | -              | `string`                               | 获取当前选中文本。                                |
-| `replaceSelectedText` | `text: string` | `boolean`                              | 替换当前选中文本。                                |
-| `replaceText`         | `text: string` | `void`                                 | 替换编辑器全部内容。                              |
-| `getEditor`           | -              | `editor.IStandaloneCodeEditor \| null` | 获取原生 Monaco 编辑器实例，未初始化时为 `null`。 |
+| 方法                  | 返回值                                 | 说明                 |
+| --------------------- | -------------------------------------- | -------------------- |
+| `resetEditor`         | `void`                                 | 清空内容             |
+| `insertText`          | `void`                                 | 在光标处插入         |
+| `getSelectedText`     | `string`                               | 读取选区             |
+| `replaceSelectedText` | `boolean`                              | 替换选区             |
+| `replaceText`         | `void`                                 | 替换全部内容         |
+| `getEditor`           | `editor.IStandaloneCodeEditor \| null` | 原始 Monaco 实例     |
 
-### 类型
+## 使用说明
 
-```ts
-export type FieldOption = {
-  fieldName: string;
-  fieldType: string;
-  fieldComment: string;
-  databaseName: string;
-  tableName: string;
-};
+- 空格和 `.` 已经会触发补全。`triggerCharacters` 用来再加字符。
+- `databaseOptions` 是补全目录。字段要带上 `databaseName` 和 `tableName`，别名补全才找得到。
+- `width: 0` 读取父元素宽度。百分比宽度会在父元素尺寸变化时重新布局。
+- `monacoEditorOption` 里的同名字段会覆盖组件默认值。
+- Monaco 的 worker 仍来自 `monaco-editor`。这个包不内置编辑器本体。
 
-export type TableOption = {
-  tableName: string;
-  tableComment: string;
-  fieldOptions: Array<FieldOption>;
-};
+## 构建产物说明
 
-export type DatabaseOption = {
-  databaseName: string;
-  tableOptions: Array<TableOption>;
-};
-```
+当前发布包包含：
 
-## Monaco 配置
+- `dist/monaco-editor-vue2.es.js`：ESM
+- `dist/monaco-editor-vue2.umd.js`：UMD
+- `dist/monaco-editor-vue2.umd.min.js`：压缩后的 UMD
+- `dist/monaco-editor-vue2.css`：样式
+- `types/monaco-editor-vue2.d.ts`：TypeScript 类型声明
 
-这个包负责封装 Monaco Editor 组件，但 Monaco worker 和静态资源仍然需要由业务项目按自己的构建工具配置。生产环境使用前，请先确认你的项目已经正确处理 Monaco worker。
-
-## 开发
+## 本地开发
 
 ```bash
 pnpm install
-pnpm dev
-pnpm check
-pnpm test
-pnpm lint
-pnpm build
-pnpm docs:dev
+pnpm run dev
+pnpm run check
+pnpm run test
+pnpm run build
 ```
 
-## 构建产物
+## 项目结构
 
-```text
-dist/monaco-editor-vue2.es.js
-dist/monaco-editor-vue2.umd.js
-dist/monaco-editor-vue2.umd.min.js
-dist/monaco-editor-vue2.css
-types/monaco-editor-vue2.d.ts
-```
+- `src/components/monaco-editor-vue2.vue`：编辑器组件
+- `src/components/index.ts`：库入口
+- `rollup.config.js`：库构建
+- `vite.config.ts`：demo
 
-## 许可证
+## License
 
-MIT
+[MIT](./LICENSE)

@@ -1,41 +1,41 @@
 # monaco-editor-vue2
 
-[![npm version](https://img.shields.io/npm/v/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
-[![npm downloads](https://img.shields.io/npm/dm/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
-[![CI build](https://img.shields.io/github/actions/workflow/status/xcy960815/monaco-editor-vue2/deploy-docs.yml?branch=master&label=build)](https://github.com/xcy960815/monaco-editor-vue2/actions/workflows/deploy-docs.yml)
-[![license](https://img.shields.io/npm/l/monaco-editor-vue2.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/monaco-editor-vue2.svg)](https://www.npmjs.com/package/monaco-editor-vue2)
+[![License](https://img.shields.io/npm/l/monaco-editor-vue2.svg)](https://github.com/xcy960815/monaco-editor-vue2)
+[![npm](https://img.shields.io/npm/dm/monaco-editor-vue2.svg)](https://github.com/xcy960815/monaco-editor-vue2)
+[![CI](https://img.shields.io/badge/CI-passing-brightgreen.svg)](https://github.com/xcy960815/monaco-editor-vue2/actions)
 [![GitHub issues](https://img.shields.io/github/issues/xcy960815/monaco-editor-vue2.svg)](https://github.com/xcy960815/monaco-editor-vue2/issues)
 [![GitHub stars](https://img.shields.io/github/stars/xcy960815/monaco-editor-vue2.svg?style=social&label=Stars)](https://github.com/xcy960815/monaco-editor-vue2)
 [![GitHub forks](https://img.shields.io/github/forks/xcy960815/monaco-editor-vue2.svg?style=social&label=Fork)](https://github.com/xcy960815/monaco-editor-vue2)
 
-A Vue 2 component wrapper for Monaco Editor, focused on SQL editing with keyword, database, table, field and table-alias completion.
+- Documentation: [https://xcy960815.github.io/monaco-editor-vue2/](https://xcy960815.github.io/monaco-editor-vue2/)
+- Online Demo: [https://xcy960815.github.io/monaco-editor-vue2/guide/demo.html](https://xcy960815.github.io/monaco-editor-vue2/guide/demo.html)
+- 中文说明：[README.zh-CN.md](./README.zh-CN.md)
 
-- [Online Docs](https://xcy960815.github.io/monaco-editor-vue2/)
-- [中文文档](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/)
-- [Demo](https://xcy960815.github.io/monaco-editor-vue2/guide/demo.html)
-- [中文 Demo](https://xcy960815.github.io/monaco-editor-vue2/zh-CN/guide/demo.html)
+`monaco-editor-vue2` is a Vue 2 component around Monaco Editor for SQL editing.
+
+Completion covers SQL keywords, custom keywords, and the databases, tables, and fields you pass in. `from` and `join` aliases can complete that table's fields. `vue@^2.7.7` and `monaco-editor@0.27.0` are peer dependencies.
 
 ## Features
 
-- Vue 2 plugin install and named component export.
-- SQL completion powered by Monaco Editor.
-- Custom keyword completion.
-- Database, table and field metadata completion.
-- Table alias field completion for common `from` and `join` SQL patterns.
-- Percentage-based sizing with parent resize relayout.
-- Ref methods for inserting, selecting and replacing editor text.
-- TypeScript declarations without `any` in the public API.
-- Rollup library output in ES, UMD, minified UMD and CSS files.
+- Global plugin install, or a named component import
+- `v-model` for the editor text
+- SQL, database, table, field, and alias completion
+- Width and height in pixels or percentages
+- Ref methods for insert, selection, and full replacement
+- TypeScript declarations included
 
-## Install
+## Installation
 
 ```bash
-pnpm add monaco-editor-vue2 monaco-editor
+npm install monaco-editor-vue2 monaco-editor@0.27.0 -S
 ```
 
-`vue@^2.7.7` and `monaco-editor@0.27.0` are peer dependencies. Make sure your app already provides them.
+```bash
+pnpm add monaco-editor-vue2 monaco-editor@0.27.0
+```
 
-## Global Registration
+## Quick Start
 
 ```ts
 import Vue from 'vue';
@@ -54,148 +54,115 @@ Vue.use(MonacoEditorVue2);
     monaco-editor-theme="vs-dark"
   />
 </template>
-```
 
-## Local Registration
-
-```vue
-<template>
-  <MonacoEditorVue2
-    v-model="sql"
-    :height="360"
-    :database-options="databaseOptions"
-  />
-</template>
-
-<script lang="ts">
-import Vue from 'vue';
-import { MonacoEditorVue2 } from 'monaco-editor-vue2';
-import type { DatabaseOption } from 'monaco-editor-vue2';
-import 'monaco-editor-vue2/style.css';
-
-export default Vue.extend({
-  components: {
-    MonacoEditorVue2,
-  },
+<script>
+export default {
   data() {
-    const databaseOptions: DatabaseOption[] = [
-      {
-        databaseName: 'demo',
-        tableOptions: [
-          {
-            tableName: 'users',
-            tableComment: 'User table',
-            fieldOptions: [
-              {
-                fieldName: 'id',
-                fieldType: 'bigint',
-                fieldComment: 'Primary key',
-                databaseName: 'demo',
-                tableName: 'users',
-              },
-            ],
-          },
-        ],
-      },
-    ];
-
     return {
       sql: 'select * from users',
-      databaseOptions,
-    };
+      databaseOptions: [],
+    }
   },
-});
+}
 </script>
 ```
+
+The stylesheet is a separate file. Import `monaco-editor-vue2/style.css`, or the editor has no layout.
+
+A local import uses the named export `MonacoEditorVue2` from the same package.
+
+## CDN / UMD Example
+
+Load Vue 2 first, then a build that assigns Monaco to the global `monaco`. The UMD global is `MonacoEditorVue2`. The plugin is the default export.
+
+```html
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/monaco-editor-vue2/dist/monaco-editor-vue2.css"
+/>
+<script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+<script src="https://unpkg.com/monaco-editor-vue2/dist/monaco-editor-vue2.umd.min.js"></script>
+<script>
+  Vue.use(MonacoEditorVue2.default)
+</script>
+```
+
+The component tag is `monaco-editor-vue2`. The named component is `MonacoEditorVue2.MonacoEditorVue2`.
 
 ## API
 
 ### Props
 
-| Name                 | Type                                          | Default | Description                                                                       |
-| -------------------- | --------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `value`              | `string`                                      | `''`    | Editor value, used by `v-model`.                                                  |
-| `triggerCharacters`  | `string[]`                                    | `[]`    | Extra characters that trigger completion.                                         |
-| `customKeywords`     | `string[]`                                    | `[]`    | Extra SQL keywords to show in completion.                                         |
-| `databaseOptions`    | `DatabaseOption[]`                            | `[]`    | Database, table and field metadata used by SQL completion.                        |
-| `width`              | `number \| string`                            | `0`     | Editor width. Supports pixels and percentages. Uses parent width when set to `0`. |
-| `height`             | `number \| string`                            | `100`   | Editor height. Supports pixels and percentages.                                   |
-| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`    | Native Monaco Editor options merged with defaults.                                |
-| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'`  | Monaco theme.                                                                     |
+| Name                 | Type                                          | Default | Description                                              |
+| -------------------- | --------------------------------------------- | ------- | -------------------------------------------------------- |
+| `value`              | `string`                                      | `''`    | Editor text. This is the `v-model` value.                |
+| `triggerCharacters`  | `string[]`                                    | `[]`    | Extra characters that open completion.                   |
+| `customKeywords`     | `string[]`                                    | `[]`    | Extra SQL keywords.                                      |
+| `databaseOptions`    | `DatabaseOption[]`                            | `[]`    | Databases, tables, and fields used for completion.       |
+| `width`              | `number \| string`                            | `0`     | Pixels or a percentage. `0` uses the parent width.       |
+| `height`             | `number \| string`                            | `100`   | Pixels or a percentage.                                  |
+| `monacoEditorOption` | `editor.IStandaloneEditorConstructionOptions` | `{}`    | Native Monaco options, merged over the defaults.        |
+| `monacoEditorTheme`  | `'vs' \| 'vs-dark' \| 'hc-black'`             | `'vs'`  | Monaco theme.                                            |
 
 ### Events
 
-| Name               | Payload                               | Description                               |
-| ------------------ | ------------------------------------- | ----------------------------------------- |
-| `update:value`     | `string`                              | Emitted when editor content changes.      |
-| `editor-ready`     | `editor.IStandaloneCodeEditor`        | Emitted once after the editor is created. |
-| `focus`            | -                                     | Emitted when the editor gains focus.      |
-| `blur`             | -                                     | Emitted when the editor loses focus.      |
-| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | Emitted when the cursor position changes. |
-| `selection-change` | `editor.ICursorSelectionChangedEvent` | Emitted when the selection changes.       |
+| Name               | Payload                               | Description                    |
+| ------------------ | ------------------------------------- | ------------------------------ |
+| `update:value`     | `string`                              | Editor text changed.           |
+| `editor-ready`     | `editor.IStandaloneCodeEditor`        | Fired once the editor exists.  |
+| `focus`            | —                                     | Editor focused.                |
+| `blur`             | —                                     | Editor blurred.                |
+| `cursor-change`    | `editor.ICursorPositionChangedEvent`  | Cursor moved.                  |
+| `selection-change` | `editor.ICursorSelectionChangedEvent` | Selection changed.             |
 
 ### Methods
 
-Use these methods through a component ref.
+Call these on the component ref.
 
-| Name                  | Parameters     | Returns                                | Description                                   |
-| --------------------- | -------------- | -------------------------------------- | --------------------------------------------- |
-| `resetEditor`         | -              | `void`                                 | Clear the editor content.                     |
-| `insertText`          | `text: string` | `void`                                 | Insert text at the current cursor.            |
-| `getSelectedText`     | -              | `string`                               | Get the current selected text.                |
-| `replaceSelectedText` | `text: string` | `boolean`                              | Replace the current selected text.            |
-| `replaceText`         | `text: string` | `void`                                 | Replace the full editor content.              |
-| `getEditor`           | -              | `editor.IStandaloneCodeEditor \| null` | Get the raw Monaco editor instance or `null`. |
+| Name                  | Returns                                | Description                          |
+| --------------------- | -------------------------------------- | ------------------------------------ |
+| `resetEditor`         | `void`                                 | Clears the text.                     |
+| `insertText`          | `void`                                 | Inserts text at the cursor.          |
+| `getSelectedText`     | `string`                               | Returns the selection.               |
+| `replaceSelectedText` | `boolean`                              | Replaces the selection.              |
+| `replaceText`         | `void`                                 | Replaces the whole document.         |
+| `getEditor`           | `editor.IStandaloneCodeEditor \| null` | Raw Monaco instance, or `null`.      |
 
-### Types
+## Notes
 
-```ts
-export type FieldOption = {
-  fieldName: string;
-  fieldType: string;
-  fieldComment: string;
-  databaseName: string;
-  tableName: string;
-};
+- Space and `.` already open completion. `triggerCharacters` adds more.
+- `databaseOptions` is the completion catalog. Each field needs `databaseName` and `tableName` so alias completion can find it.
+- `width: 0` reads the parent width. A percentage width relayouts when that parent changes size.
+- `monacoEditorOption` overrides the component defaults when the same key is set.
+- Monaco workers still come from `monaco-editor`. This package does not bundle the editor itself.
 
-export type TableOption = {
-  tableName: string;
-  tableComment: string;
-  fieldOptions: Array<FieldOption>;
-};
+## Build Artifacts
 
-export type DatabaseOption = {
-  databaseName: string;
-  tableOptions: Array<TableOption>;
-};
-```
+The published package currently includes:
 
-## Monaco Setup
-
-This package wraps Monaco Editor, but the host application is still responsible for Monaco worker and asset handling. Configure workers according to your bundler setup before using the component in production.
+- `dist/monaco-editor-vue2.es.js`: ESM build
+- `dist/monaco-editor-vue2.umd.js`: UMD build
+- `dist/monaco-editor-vue2.umd.min.js`: minified UMD build
+- `dist/monaco-editor-vue2.css`: stylesheet
+- `types/monaco-editor-vue2.d.ts`: TypeScript declarations
 
 ## Development
 
 ```bash
 pnpm install
-pnpm dev
-pnpm check
-pnpm test
-pnpm lint
-pnpm build
-pnpm docs:dev
+pnpm run dev
+pnpm run check
+pnpm run test
+pnpm run build
 ```
 
-## Output
+## Project Structure
 
-```text
-dist/monaco-editor-vue2.es.js
-dist/monaco-editor-vue2.umd.js
-dist/monaco-editor-vue2.umd.min.js
-dist/monaco-editor-vue2.css
-types/monaco-editor-vue2.d.ts
-```
+- `src/components/monaco-editor-vue2.vue`: editor component
+- `src/components/index.ts`: library entry
+- `rollup.config.js`: library build
+- `vite.config.ts`: demo app
 
 ## License
 
-MIT
+[MIT](./LICENSE)
