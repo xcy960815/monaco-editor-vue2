@@ -1,6 +1,6 @@
 {
   "name": "monaco-editor-vue2",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "monaco编译器 vue2 版本",
   "main": "dist/monaco-editor-vue2.umd.js",
   "module": "dist/monaco-editor-vue2.es.js",
